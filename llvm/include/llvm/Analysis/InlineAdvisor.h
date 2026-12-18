@@ -236,10 +236,13 @@ public:
                        InlineParams Params, InlineContext IC)
       : InlineAdvisor(M, FAM, IC), Params(Params) {}
 
+  void onPassEntry(LazyCallGraph::SCC *SCC = nullptr) override;
+
 private:
   std::unique_ptr<InlineAdvice> getAdviceImpl(CallBase &CB) override;
 
   InlineParams Params;
+  bool InRecursiveSCC = false;
 };
 
 /// Used for dynamically registering InlineAdvisors as plugins

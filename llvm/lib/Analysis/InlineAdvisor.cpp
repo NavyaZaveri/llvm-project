@@ -145,9 +145,21 @@ std::optional<llvm::InlineCost> static getDefaultInlineAdvice(
                                 : getAnalysisOptions(Caller).inline_deferral);
 }
 
+void DefaultInlineAdvisor::onPassEntry(LazyCallGraph::SCC *SCC) {
+  InRecursiveSCC = false;
+  if (!SCC)
+    return;
+  auto &N = *SCC->begin();
+  auto *SelfEdge = N->lookup(N);
+  InRecursiveSCC = SCC->size() > 1 || (SelfEdge && SelfEdge->isCall());
+}
+
 std::unique_ptr<InlineAdvice>
 DefaultInlineAdvisor::getAdviceImpl(CallBase &CB) {
-  auto OIC = getDefaultInlineAdvice(CB, FAM, Params);
+  InlineParams AdviceParams = Params;
+  if (InRecursiveSCC)
+    AdviceParams.EnableDeferral = false;
+  auto OIC = getDefaultInlineAdvice(CB, FAM, AdviceParams);
   return std::make_unique<DefaultInlineAdvice>(
       this, CB, OIC,
       FAM.getResult<OptimizationRemarkEmitterAnalysis>(*CB.getCaller()));
